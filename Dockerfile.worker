@@ -1,0 +1,35 @@
+FROM nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PIP_NO_CACHE_DIR=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3 \
+        python3-pip \
+        ffmpeg \
+        git \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# GigaAM keeps torch optional, so install a CUDA 12.4 build explicitly first.
+RUN pip3 install --no-cache-dir \
+        --index-url https://download.pytorch.org/whl/cu124 \
+        torch torchaudio
+
+# Ubuntu 22.04 ships pip 22 / setuptools 59, which can't parse GigaAM's PEP 621
+# metadata and would install it as "UNKNOWN-0.0.0" without its dependencies.
+RUN pip3 install --no-cache-dir --upgrade pip setuptools wheel
+
+# App deps + GigaAM. Use the plain git URL: the "name[extra] @ git+url" form
+# trips a pip name-consistency check (metadata name resolves to "unknown").
+RUN pip3 install --no-cache-dir \
+        "aiogram>=3.13" \
+        "aio-pika>=9.4" \
+        "python-dotenv>=1.0" \
+        "git+https://github.com/salute-developers/GigaAM.git"
+
+COPY app ./app
+COPY worker_main.py ./
+
+CMD ["python3", "worker_main.py"]

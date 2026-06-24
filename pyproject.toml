@@ -1,0 +1,20 @@
+[project]
+name = "acr-bot"
+version = "0.1.0"
+description = "Telegram voice-message transcription bot powered by GigaAM"
+requires-python = ">=3.10"
+dependencies = [
+    "aiogram>=3.13",
+    "aio-pika>=9.4",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+# Installed only in the worker. GigaAM keeps torch optional and is published
+# via its git repo (not as a maintained PyPI release). For CUDA, install torch
+# from the PyTorch index — see Dockerfile.worker / README.
+worker = [
+    "torch>=2.6",
+    "torchaudio>=2.6",
+    "gigaam @ git+https://github.com/salute-developers/GigaAM.git",
+]
